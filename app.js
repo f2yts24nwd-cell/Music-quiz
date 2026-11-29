@@ -81,6 +81,7 @@ const DZ_QUERIES = {
   rock: ["Rock Classics", "Classic Rock", "Rock Hymnen", "90s Rock"],
   schlager: ["Schlager Hits", "Schlager Klassiker", "Ballermann Hits", "Party Schlager"],
   kids: ["Disney Hits", "Kinderlieder", "Familien Hits", "Disney Songs"],
+  weihnachten: ["Weihnachtslieder", "Christmas Hits", "Christmas Classics", "Deutsche Weihnachtslieder"],
   zehner: ["2010s Hits", "Best of 2010s", "2010er Hits", "Throwback 2010s"],
   siebziger: ["70s Hits", "Disco Classics", "70er Hits", "Disco"],
   hiphop: ["Hip Hop Classics", "90s Hip Hop", "R&B Classics", "2000s Hip Hop"],
@@ -97,6 +98,10 @@ const DZ_QUERIES = {
   { id: "schluepfrig", name: "Schlüpfriger Schlager", tagline: "KI- und Malle-Schlager mit Augenzwinkern · ab 18", colors: ["#ff2d55", "#ff9ad5"], locked: true },
 ].forEach(g => GENRES.push(Object.assign({ songs: [], dynamic: true }, g)));
 GENRES.forEach(g => { if (DZ_QUERIES[g.id]) g.dz = DZ_QUERIES[g.id]; });
+// Saison-Genres (z. B. Weihnachten) nur im Zeitraum season: [MMTT von, MMTT bis] zeigen; ?xmas erzwingt sie zum Testen
+const SEASON_FORCE = /[?&]xmas\b/.test(location.search);
+const inSeason = (g, d = new Date()) => { if (!g.season || SEASON_FORCE) return true; const md = (d.getMonth() + 1) * 100 + d.getDate(), [a, b] = g.season; return a <= b ? md >= a && md <= b : md >= a || md <= b; };
+for (let i = GENRES.length - 1; i >= 0; i--) if (!inSeason(GENRES[i])) GENRES.splice(i, 1);
 
 const cleanTitle = t => String(t || "")
   .replace(/\s*[\(\[][^\)\]]*\b(remaster(ed)?|radio edit|single version|edit|version|mix|mono|stereo|live|feat\.?|ft\.?|with)\b[^\)\]]*[\)\]]/ig, "")
@@ -363,7 +368,7 @@ function renderHome() {
   $("#genreList").innerHTML = GENRES.map((g, i) => {
     const best = store.get("mq-best-" + g.id, 0);
     const c = g.colors ? `style="--c1:${g.colors[0]};--c2:${g.colors[1]}"` : "";
-    return `<button class="genre${g.live ? " live" : ""}${g.locked ? " locked" : ""}" data-i="${i}" ${c}><div class="disc"></div><div><b>${esc(g.name)}</b><small>${esc(g.tagline)}</small></div>${best && !g.live ? `<span class="rec">★ ${best}</span>` : ""}</button>`;
+    return `<button class="genre${g.live ? " live" : ""}${g.locked ? " locked" : ""}${g.xmas ? " xmas" : ""}" data-i="${i}" ${c}><div class="disc"></div><div><b>${esc(g.name)}</b><small>${esc(g.tagline)}</small></div>${best && !g.live ? `<span class="rec">★ ${best}</span>` : ""}</button>`;
   }).join("");
   const d = store.get("mq-daily-" + todayKey(), null);
   $("#daily").classList.toggle("done", !!d);
